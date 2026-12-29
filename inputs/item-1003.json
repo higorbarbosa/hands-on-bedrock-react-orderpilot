@@ -1,0 +1,14 @@
+{
+  "orderId": {
+    "S": "1003"
+  },
+  "item": {
+    "S": "Webcam"
+  },
+  "payment": {
+    "S": "PAID"
+  },
+  "shipping": {
+    "S": "Delivered January 6."
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "StartAt": "Plan",
+  "TimeoutSeconds": 120,
+  "States": {
+    "Plan": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:orderpilot-planner",
+      "TimeoutSeconds": 22,
+      "ResultPath": "$",
+      "Next": "Route",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.fault",
+          "Next": "Review"
+        }
+      ]
+    },
+    "Order": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:orderpilot-get-order",
+      "TimeoutSeconds": 22,
+      "ResultPath": "$.observation",
+      "Next": "Check tool",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.fault",
+          "Next": "Review"
+        }
+      ]
+    },
+    "Payment": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:orderpilot-get-payment",
+      "TimeoutSeconds": 22,
+      "ResultPath": "$.observation",
+      "Next": "Check tool",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.fault",
+          "Next": "Review"
+        }
+      ]
+    },
+    "Shipping": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:orderpilot-get-shipping",
+      "TimeoutSeconds": 22,
+      "ResultPath": "$.observation",
+      "Next": "Check tool",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.fault",
+          "Next": "Review"
+        }
+      ]
+    },
+    "Route": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.action",
+          "StringEquals": "finish",
+          "Next": "Answer"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "get_order",
+          "Next": "Order"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "get_payment",
+          "Next": "Payment"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "get_shipping",
+          "Next": "Shipping"
+        }
+      ],
+      "Default": "Review"
+    },
+    "Check tool": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.observation.error",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.observation.error",
+              "StringEquals": "TEMPORARILY_UNAVAILABLE"
+            }
+          ],
+          "Next": "Count failures"
+        }
+      ],
+      "Default": "Observe"
+    },
+    "Count failures": {
+      "Type": "Pass",
+      "Parameters": {
+        "count.$": "States.MathAdd($.retries.count, 1)"
+      },
+      "ResultPath": "$.retries",
+      "Next": "Retry budget"
+    },
+    "Retry budget": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.retries.count",
+          "NumericLessThan": 3,
+          "Next": "Wait a second"
+        }
+      ],
+      "Default": "Limit reached"
+    },
+    "Wait a second": {
+      "Type": "Wait",
+      "Seconds": 1,
+      "Next": "Route"
+    },
+    "Observe": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.messages[5]",
+          "IsPresent": true,
+          "Next": "Limit reached"
+        }
+      ],
+      "Default": "Plan"
+    },
+    "Answer": {
+      "Type": "Succeed"
+    },
+    "Review": {
+      "Type": "Pass",
+      "Result": {
+        "status": "REVIEW"
+      },
+      "ResultPath": "$.outcome",
+      "End": true
+    },
+    "Limit reached": {
+      "Type": "Pass",
+      "Result": {
+        "status": "LIMIT_REACHED"
+      },
+      "ResultPath": "$.outcome",
+      "End": true
+    }
+  }
+}

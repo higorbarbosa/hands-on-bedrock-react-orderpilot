@@ -1,0 +1,14 @@
+{
+  "orderId": {
+    "S": "1002"
+  },
+  "item": {
+    "S": "Mouse"
+  },
+  "payment": {
+    "S": "PENDING"
+  },
+  "shipping": {
+    "S": "Not dispatched"
+  }
+}

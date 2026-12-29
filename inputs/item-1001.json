@@ -1,0 +1,14 @@
+{
+  "orderId": {
+    "S": "1001"
+  },
+  "item": {
+    "S": "Headphones"
+  },
+  "payment": {
+    "S": "PAID"
+  },
+  "shipping": {
+    "S": "In transit. Expected January 12."
+  }
+}
